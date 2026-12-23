@@ -1,9 +1,17 @@
 __pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
 *.env
 .venv/
 venv/
 *.sqlite3
 /data
+
+# Secrets & certificates
+*.pem
+*.key
 
 # Database files
 *.db

@@ -1,57 +1,40 @@
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
 from datetime import datetime, timezone
-from .database import get_db
-from .models import ChatSession, Message, Student, SessionStatus, SenderType
+from fastapi import APIRouter, Depends, HTTPException, Path, status
+from sqlalchemy.orm import Session
+
 from .connection_manager import manager
-from backend_api.anonymizer import PIIAnonymizer
+from .database import get_db
+from .models import ChatSession, Message, SessionStatus, Student
+from .security import get_current_principal, require_student
 
 router = APIRouter(prefix="/api/v1/sessions", tags=["Session Lifecycle & Privacy"])
-anonymizer = PIIAnonymizer()
 
-from pydantic import BaseModel
-from typing import Optional
 
-class StartSessionRequest(BaseModel):
-    student_id: Optional[int] = None
-
-@router.post("/start")
-def start_chat_session(payload: Optional[StartSessionRequest] = None, student_id: Optional[int] = None, db: Session = Depends(get_db)):
-    """
-    Creates a new, isolated confidential student chat session in Tier 1 (LIVE_BOT).
-    Guarantees privacy: counselors cannot view or join until risk triage escalation.
-    """
-    target_student_id = None
-    if payload and payload.student_id:
-        target_student_id = payload.student_id
-    elif student_id:
-        target_student_id = student_id
-
-    student = None
-    if target_student_id:
-        student = db.query(Student).filter(Student.id == target_student_id).first()
-
-    if not student:
-        student = db.query(Student).first()
-
-    if not student:
-        student = Student(
-            name="Divyanshu",
-            reg_no="21BCE1001",
-            email="divyanshu@campus.edu",
-            block="BH-1",
-            room="101",
-            phone="+91-9876543211",
-            password_hash="password123"
+def _get_owned_session(session_id: int, student: Student, db: Session) -> ChatSession:
+    session = db.query(ChatSession).filter(ChatSession.id == session_id).first()
+    if not session:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Session #{session_id} not found.")
+    if session.student_id != student.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access Denied: You do not own this chat session.",
         )
-        db.add(student)
-        db.commit()
-        db.refresh(student)
+    return session
 
+
+@router.post("/start", status_code=status.HTTP_201_CREATED)
+def start_chat_session(
+    current_student: Student = Depends(require_student),
+    db: Session = Depends(get_db),
+):
+    """
+    Creates a new, isolated confidential chat session bound strictly to the
+    authenticated student (never trusting a caller-supplied student_id).
+    """
     new_session = ChatSession(
-        student_id=student.id,
+        student_id=current_student.id,
         status=SessionStatus.LIVE_BOT,
-        created_at=datetime.now(timezone.utc)
+        created_at=datetime.now(timezone.utc),
     )
     db.add(new_session)
     db.commit()
@@ -63,95 +46,126 @@ def start_chat_session(payload: Optional[StartSessionRequest] = None, student_id
         "session_status": new_session.status.value,
         "created_at": new_session.created_at.isoformat(),
         "student": {
-            "id": student.id,
-            "name": student.name,
-            "reg_no": student.reg_no,
-            "email": student.email,
-            "location": f"Block {student.block}, Room {student.room}"
-        }
+            "id": current_student.id,
+            "name": current_student.name,
+            "reg_no": current_student.reg_no,
+            "email": current_student.email,
+            "location": f"Block {current_student.block}, Room {current_student.room}",
+        },
     }
 
+
 @router.get("/{session_id}")
-def get_session_info(session_id: int, db: Session = Depends(get_db)):
+def get_session_info(
+    session_id: int = Path(..., gt=0),
+    principal: dict = Depends(get_current_principal),
+    db: Session = Depends(get_db),
+):
     session = db.query(ChatSession).filter(ChatSession.id == session_id).first()
     if not session:
-        raise HTTPException(status_code=404, detail=f"Session #{session_id} not found.")
-    
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Session #{session_id} not found.")
+
+    if principal["role"] == "student":
+        if session.student_id != principal["user_id"]:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access Denied: You do not own this chat session.",
+            )
+    elif principal["role"] == "counselor":
+        # Counselors may check session status only (no student PII/messages returned)
+        if session.status == SessionStatus.LIVE_COUNSELOR and session.counselor_id not in (None, principal["user_id"]):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access Denied: Session is assigned to another counselor.",
+            )
+    else:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden.")
+
     return {
         "session_id": session.id,
         "status": session.status.value,
         "is_escalated": session.status != SessionStatus.LIVE_BOT,
-        "created_at": session.created_at.isoformat() if session.created_at else None
+        "created_at": session.created_at.isoformat() if session.created_at else None,
     }
 
+
 @router.get("/{session_id}/history")
-def get_session_history(session_id: int, db: Session = Depends(get_db)):
+def get_session_history(
+    session_id: int = Path(..., gt=0),
+    current_student: Student = Depends(require_student),
+    db: Session = Depends(get_db),
+):
     """
-    Retrieves complete chronological message history for the student on reload/refresh.
+    Retrieves complete chronological message history ONLY for the owning student.
     """
-    session = db.query(ChatSession).filter(ChatSession.id == session_id).first()
-    if not session:
-        raise HTTPException(status_code=404, detail=f"Session #{session_id} not found.")
+    session = _get_owned_session(session_id, current_student, db)
 
-    messages = db.query(Message).filter(
-        Message.session_id == session_id
-    ).order_by(Message.timestamp.asc()).all()
+    messages = (
+        db.query(Message)
+        .filter(Message.session_id == session.id)
+        .order_by(Message.timestamp.asc())
+        .all()
+    )
 
-    formatted_messages = []
-    for msg in messages:
-        formatted_messages.append({
+    formatted_messages = [
+        {
             "id": msg.id,
             "sender": msg.sender_type.value,
             "content": msg.content,
-            "timestamp": msg.timestamp.isoformat() if msg.timestamp else None
-        })
+            "timestamp": msg.timestamp.isoformat() if msg.timestamp else None,
+        }
+        for msg in messages
+    ]
 
     return {
         "session_id": session.id,
         "status": session.status.value,
-        "messages": formatted_messages
+        "messages": formatted_messages,
     }
 
+
 @router.post("/{session_id}/escalate")
-async def request_counselor_escalation(session_id: int, db: Session = Depends(get_db)):
+async def request_counselor_escalation(
+    session_id: int = Path(..., gt=0),
+    current_student: Student = Depends(require_student),
+    db: Session = Depends(get_db),
+):
     """
-    Voluntary escalation: student explicitly requests a human counselor.
-    Transitions session from LIVE_BOT to AWAITING_COUNSELOR.
+    Voluntary escalation: only the owning student can request a human counselor.
     """
-    session = db.query(ChatSession).filter(ChatSession.id == session_id).first()
-    if not session:
-        raise HTTPException(status_code=404, detail=f"Session #{session_id} not found.")
+    session = _get_owned_session(session_id, current_student, db)
 
     if session.status == SessionStatus.LIVE_BOT:
         session.status = SessionStatus.AWAITING_COUNSELOR
-        # Voluntary handoff has no prior trigger message (student clicked button).
-        # Set escalation_msg_id to None so chatbot conversation is completely excluded.
         session.escalation_msg_id = None
         session.escalated_at = datetime.now(timezone.utc)
         db.commit()
 
-        # Notify counselors
-        await manager.broadcast_to_counselors({
-            "event": "NEW_MODERATE_RISK",
-            "session_id": session_id,
-            "trigger": "Student voluntarily requested human counselor"
-        })
+        await manager.broadcast_to_counselors(
+            {
+                "event": "NEW_MODERATE_RISK",
+                "session_id": session.id,
+                "trigger": "Student voluntarily requested human counselor",
+            }
+        )
 
     return {
         "status": "success",
         "session_id": session.id,
-        "new_status": session.status.value
+        "new_status": session.status.value,
     }
 
+
 @router.post("/{session_id}/return_to_bot")
-async def return_to_bot_companion(session_id: int, db: Session = Depends(get_db)):
+async def return_to_bot_companion(
+    session_id: int = Path(..., gt=0),
+    current_student: Student = Depends(require_student),
+    db: Session = Depends(get_db),
+):
     """
-    Returns session to Tier 1 AI companion mode, restoring active LLM responses,
-    and immediately alerts the counselor that the counseling session is closed.
+    Returns session to Tier 1 AI companion mode; only the owning student may invoke this.
     """
-    session = db.query(ChatSession).filter(ChatSession.id == session_id).first()
-    if not session:
-        raise HTTPException(status_code=404, detail=f"Session #{session_id} not found.")
+    session = _get_owned_session(session_id, current_student, db)
 
     session.status = SessionStatus.LIVE_BOT
     session.counselor_id = None
@@ -159,21 +173,25 @@ async def return_to_bot_companion(session_id: int, db: Session = Depends(get_db)
     session.escalated_at = None
     db.commit()
 
-    # NOTIFY THE COUNSELOR IMMEDIATELY VIA WEBSOCKET
-    await manager.send_to_role(session_id, "counselor", {
-        "event": "STUDENT_RETURNED_TO_BOT",
-        "session_id": session_id,
-        "message": "The student has voluntarily switched back to Mind-Mate AI Companion mode. This counseling session is now concluded."
-    })
+    await manager.send_to_role(
+        session.id,
+        "counselor",
+        {
+            "event": "STUDENT_RETURNED_TO_BOT",
+            "session_id": session.id,
+            "message": "The student has voluntarily switched back to Mind-Mate AI Companion mode. This counseling session is now concluded.",
+        },
+    )
 
-    # Alert queue monitors to remove session from active triage queue
-    await manager.broadcast_to_counselors({
-        "event": "SESSION_RESOLVED",
-        "session_id": session_id
-    })
+    await manager.broadcast_to_counselors(
+        {
+            "event": "SESSION_RESOLVED",
+            "session_id": session.id,
+        }
+    )
 
     return {
         "status": "success",
         "session_id": session.id,
-        "new_status": session.status.value
+        "new_status": session.status.value,
     }

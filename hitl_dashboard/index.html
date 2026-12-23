@@ -153,30 +153,15 @@
         statusText.textContent = 'Contacting backend to generate a secure session...';
 
         try {
-          const storedStudent = localStorage.getItem('mindmate_student');
-          let studentId = null;
-          if (storedStudent) {
-            try { studentId = JSON.parse(storedStudent).id; } catch(e) {}
-          }
-
-          if (!studentId) {
-            // Forward to student_chat.html where login modal will appear
-            window.location.href = 'student_chat.html';
-            return;
-          }
-
           let response = await fetch('/api/v1/sessions/start', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ student_id: studentId })
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' }
           }).catch(() => null);
 
-          // If the endpoint isn't mounted yet, attempt fallback route /api/v1/sessions
-          if (!response || !response.ok) {
-            response = await fetch('/api/v1/sessions', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' }
-            }).catch(() => null);
+          if (response && response.status === 401) {
+            window.location.href = 'student_chat.html';
+            return;
           }
 
           if (response && response.ok) {

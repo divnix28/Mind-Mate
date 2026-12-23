@@ -56,3 +56,11 @@ class Message(Base):
     timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     session = relationship("ChatSession", back_populates="messages")
+
+class SOSAuditLog(Base):
+    __tablename__ = "sos_audit_logs"
+    id = Column(Integer, primary_key=True, index=True)
+    session_id = Column(Integer, ForeignKey("chat_sessions.id"), nullable=False, index=True)
+    counselor_id = Column(Integer, ForeignKey("counselors.id"), nullable=False, index=True)
+    action = Column(String(64), nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)

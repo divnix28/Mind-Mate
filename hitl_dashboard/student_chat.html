@@ -213,30 +213,25 @@
           <span class="demo-profiles-badge">Pre-configured Campus Test Accounts</span>
         </div>
         <div class="demo-students-grid">
-          <button type="button" class="demo-student-card-btn demo-student-btn" data-email="divyanshu@campus.edu"
-            data-pass="password123">
+          <button type="button" class="demo-student-card-btn demo-student-btn" data-email="divyanshu@campus.edu">
             <span class="student-name">👨‍🎓 Divyanshu</span>
             <span class="student-sub">21BCE1001 • BH-1</span>
           </button>
-          <button type="button" class="demo-student-card-btn demo-student-btn" data-email="varun@campus.edu"
-            data-pass="password123">
+          <button type="button" class="demo-student-card-btn demo-student-btn" data-email="varun@campus.edu">
             <span class="student-name">👨‍🎓 Varun</span>
-            <span class="student-sub">21BCE1024 • BH-1</span>
+            <span class="student-sub">21BCE1002 • BH-2</span>
           </button>
-          <button type="button" class="demo-student-card-btn demo-student-btn" data-email="vedant@campus.edu"
-            data-pass="password123">
+          <button type="button" class="demo-student-card-btn demo-student-btn" data-email="vedant@campus.edu">
             <span class="student-name">👨‍🎓 Vedant</span>
-            <span class="student-sub">21BCE1042 • BH-2</span>
+            <span class="student-sub">21BCE1003 • BH-3</span>
           </button>
-          <button type="button" class="demo-student-card-btn demo-student-btn" data-email="siddhesh@campus.edu"
-            data-pass="password123">
+          <button type="button" class="demo-student-card-btn demo-student-btn" data-email="siddhesh@campus.edu">
             <span class="student-name">👨‍🎓 Siddhesh</span>
-            <span class="student-sub">21BCE1065 • BH-3</span>
+            <span class="student-sub">21BCE1004 • BH-1</span>
           </button>
-          <button type="button" class="demo-student-card-btn demo-student-btn" data-email="vihan@campus.edu"
-            data-pass="password123">
+          <button type="button" class="demo-student-card-btn demo-student-btn" data-email="vihan@campus.edu">
             <span class="student-name">👨‍🎓 Vihan</span>
-            <span class="student-sub">21BCE1089 • BH-2</span>
+            <span class="student-sub">21BCE1005 • BH-2</span>
           </button>
         </div>
       </div>
@@ -337,10 +332,25 @@
       const studentRegisterForm = document.getElementById('studentRegisterForm');
 
       let currentStudent = null;
-      try {
-        const stored = localStorage.getItem('mindmate_student');
-        if (stored) currentStudent = JSON.parse(stored);
-      } catch (e) { }
+
+      async function verifyStudentAuth() {
+        try {
+          const res = await fetch('/api/v1/auth/me', { credentials: 'same-origin' });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.role === 'student' && data.user) {
+              currentStudent = data.user;
+              localStorage.setItem('mindmate_student', JSON.stringify(currentStudent));
+              updateStudentProfileUI();
+              return true;
+            }
+          }
+        } catch (e) { }
+        currentStudent = null;
+        localStorage.removeItem('mindmate_student');
+        updateStudentProfileUI();
+        return false;
+      }
 
       function updateStudentProfileUI() {
         if (currentStudent) {
@@ -356,8 +366,11 @@
       }
 
       if (switchStudentBtn) {
-        switchStudentBtn.addEventListener('click', () => {
-          if (studentAuthModal) studentAuthModal.classList.add('active');
+        switchStudentBtn.addEventListener('click', async () => {
+          try { await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) { }
+          currentStudent = null;
+          localStorage.removeItem('mindmate_student');
+          updateStudentProfileUI();
         });
       }
 
@@ -385,8 +398,9 @@
         try {
           const res = await fetch('/api/v1/auth/student/login', {
             method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: email.trim(), password: password.trim() })
+            body: JSON.stringify({ email: email.trim(), password: password })
           });
           if (res.ok) {
             const data = await res.json();
@@ -395,7 +409,7 @@
             showToast(`Logged in as ${currentStudent.name}`, 'success');
             if (studentAuthModal) studentAuthModal.classList.remove('active');
             updateStudentProfileUI();
-            await initFreshSession(currentStudent.id);
+            await initFreshSession();
           } else {
             const err = await res.json().catch(() => ({}));
             showToast(err.detail || 'Login failed. Please check credentials.', 'danger');
@@ -409,11 +423,13 @@
         btn.addEventListener('click', (e) => {
           const target = e.target.closest('.demo-student-btn') || e.currentTarget || btn;
           const email = target.dataset.email;
-          const pass = target.dataset.pass;
           const emailInput = document.getElementById('studentLoginEmail');
           const passInput = document.getElementById('studentLoginPass');
           if (emailInput) emailInput.value = email;
-          if (passInput) passInput.value = pass;
+          if (passInput) {
+            passInput.value = '';
+            passInput.focus();
+          }
 
           // If the user had opened the registration tab, reset to login tab
           if (tabBtnLogin && tabBtnRegister && studentLoginForm && studentRegisterForm) {
@@ -423,7 +439,7 @@
             studentRegisterForm.style.display = 'none';
           }
 
-          executeStudentLogin(email, pass);
+          showToast('Enter the account password to sign in.', 'info');
         });
       });
 
@@ -446,12 +462,13 @@
             phone: document.getElementById('regPhone').value.trim(),
             block: document.getElementById('regBlock').value.trim(),
             room: document.getElementById('regRoom').value.trim(),
-            password: document.getElementById('regPassword').value.trim()
+            password: document.getElementById('regPassword').value
           };
 
           try {
             const res = await fetch('/api/v1/auth/student/register', {
               method: 'POST',
+              credentials: 'same-origin',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(payload)
             });
@@ -461,9 +478,9 @@
               localStorage.setItem('mindmate_student', JSON.stringify(currentStudent));
               showToast(`Account created for ${currentStudent.name}!`, 'success');
               updateStudentProfileUI();
-              initFreshSession(currentStudent.id);
+              initFreshSession();
             } else {
-              const err = await res.json();
+              const err = await res.json().catch(() => ({}));
               showToast(err.detail || 'Registration failed', 'danger');
             }
           } catch (e) {
@@ -472,9 +489,8 @@
         });
       }
 
-      async function initFreshSession(studentId) {
+      async function initFreshSession() {
         try {
-          // Reset chat messages and persona UI completely for the new user/session
           messagesList.innerHTML = '';
           if (defaultWelcomeRow) defaultWelcomeRow.style.display = 'block';
           const supportBanner = document.getElementById('chatSupportBanner');
@@ -487,13 +503,16 @@
             socket = null;
           }
 
-          const body = studentId ? JSON.stringify({ student_id: studentId }) : null;
-          const headers = body ? { 'Content-Type': 'application/json' } : {};
           const res = await fetch('/api/v1/sessions/start', {
             method: 'POST',
-            headers: headers,
-            body: body
+            credentials: 'same-origin'
           });
+          if (res.status === 401) {
+            currentStudent = null;
+            localStorage.removeItem('mindmate_student');
+            updateStudentProfileUI();
+            return;
+          }
           if (res.ok) {
             const data = await res.json();
             sessionId = data.session_id;
@@ -509,11 +528,11 @@
         }
       }
 
-      updateStudentProfileUI();
+      const isAuthenticated = await verifyStudentAuth();
 
-      // If no session ID is found, initialize session with active student
-      if (!sessionId) {
-        await initFreshSession(currentStudent ? currentStudent.id : null);
+      // If authenticated and no session ID is found, initialize a session
+      if (isAuthenticated && !sessionId) {
+        await initFreshSession();
       }
 
       sessionStorage.setItem('mindmate_session_id', sessionId);
@@ -564,8 +583,13 @@
 
       // 2. Fetch Session History on Load / Refresh
       async function loadSessionHistory() {
+        if (!isAuthenticated || !sessionId) return;
         try {
-          const res = await fetch(`/api/v1/sessions/${encodeURIComponent(sessionId)}/history`);
+          const res = await fetch(`/api/v1/sessions/${encodeURIComponent(sessionId)}/history`, { credentials: 'same-origin' });
+          if (res.status === 401 || res.status === 403) {
+            showToast('Please sign in with the owning student account to view this session.', 'warning');
+            return;
+          }
           if (res.ok) {
             const data = await res.json();
             syncPersonaUI(data.status);
@@ -854,7 +878,7 @@
         if (!confirmed) return;
 
         try {
-          const res = await fetch(`/api/v1/sessions/${encodeURIComponent(sessionId)}/escalate`, { method: 'POST' });
+          const res = await fetch(`/api/v1/sessions/${encodeURIComponent(sessionId)}/escalate`, { method: 'POST', credentials: 'same-origin' });
           if (res.ok) {
             syncPersonaUI('AWAITING_COUNSELOR');
             appendSystemMessage('Routing you to a licensed campus counselor. Your scrubbed chat is now in the triage queue.');
@@ -871,7 +895,7 @@
         if (!confirmed) return;
 
         try {
-          const res = await fetch(`/api/v1/sessions/${encodeURIComponent(sessionId)}/return_to_bot`, { method: 'POST' });
+          const res = await fetch(`/api/v1/sessions/${encodeURIComponent(sessionId)}/return_to_bot`, { method: 'POST', credentials: 'same-origin' });
           if (res.ok) {
             syncPersonaUI('LIVE_BOT');
             appendSystemMessage('Switched back to Mind-Mate AI Companion mode.');
@@ -888,9 +912,13 @@
         if (!confirmed) return;
 
         try {
-          const reqBody = currentStudent ? JSON.stringify({ student_id: currentStudent.id }) : null;
-          const headers = reqBody ? { 'Content-Type': 'application/json' } : {};
-          const res = await fetch('/api/v1/sessions/start', { method: 'POST', headers, body: reqBody });
+          const res = await fetch('/api/v1/sessions/start', { method: 'POST', credentials: 'same-origin' });
+          if (res.status === 401) {
+            currentStudent = null;
+            localStorage.removeItem('mindmate_student');
+            updateStudentProfileUI();
+            return;
+          }
           if (res.ok) {
             const data = await res.json();
             sessionStorage.setItem('mindmate_session_id', data.session_id);

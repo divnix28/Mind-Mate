@@ -246,11 +246,11 @@
           <span class="demo-profiles-badge">Pre-configured Staff Accounts</span>
         </div>
         <div class="demo-counselors-grid">
-          <button type="button" class="demo-student-card-btn demo-counselor-btn" data-id="counselor_vkt" data-pass="counselor123">
+          <button type="button" class="demo-student-card-btn demo-counselor-btn" data-id="counselor_vkt">
             <span class="student-name">👨‍⚕️ Dr. Vijay Kumar Trivedi</span>
             <span class="student-sub">Senior Clinical Counselor • ID: counselor_vkt</span>
           </button>
-          <button type="button" class="demo-student-card-btn demo-counselor-btn" data-id="counselor_kps" data-pass="counselor123">
+          <button type="button" class="demo-student-card-btn demo-counselor-btn" data-id="counselor_kps">
             <span class="student-name">👨‍⚕️ Dr. Kunwar Pratap Singh</span>
             <span class="student-sub">Campus Mental Health Officer • ID: counselor_kps</span>
           </button>
@@ -380,7 +380,8 @@
       }
 
       if (btnCounselorLogout) {
-        btnCounselorLogout.addEventListener('click', () => {
+        btnCounselorLogout.addEventListener('click', async () => {
+          try { await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin' }); } catch(e) {}
           localStorage.removeItem('mindmate_counselor');
           stopQueuePolling();
           resetCounselorWorkspace();
@@ -396,8 +397,9 @@
         try {
           const res = await fetch('/api/v1/auth/counselor/login', {
             method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ employee_id: empId.trim(), password: pass.trim() })
+            body: JSON.stringify({ employee_id: empId.trim(), password: pass })
           });
           if (res.ok) {
             const data = await res.json();
@@ -421,10 +423,12 @@
         btn.addEventListener('click', (e) => {
           const target = e.target.closest('.demo-counselor-btn') || e.currentTarget || btn;
           const empId = target.dataset.id;
-          const pass = target.dataset.pass;
           if (counselorLoginId) counselorLoginId.value = empId;
-          if (counselorLoginPass) counselorLoginPass.value = pass;
-          executeCounselorLogin(empId, pass);
+          if (counselorLoginPass) {
+            counselorLoginPass.value = '';
+            counselorLoginPass.focus();
+          }
+          showToast('Enter your staff password to sign in.', 'info');
         });
       });
 
@@ -441,19 +445,18 @@
       let queuePollInterval = null;
       let isInitialQueueLoad = true;
 
-      // Fetch live escalation queue from backend API
+      // Fetch live escalation queue from backend API (counselor identity derived from HttpOnly auth cookie)
       async function fetchTriageQueue() {
         if (!checkCounselorAuth()) return;
         try {
-          let queueUrl = '/api/v1/hitl/queue';
-          const stored = localStorage.getItem('mindmate_counselor');
-          if (stored) {
-            try {
-              const counselor = JSON.parse(stored);
-              if (counselor && counselor.id) queueUrl += `?counselor_id=${counselor.id}`;
-            } catch(e) {}
+          const res = await fetch('/api/v1/hitl/queue', { credentials: 'same-origin' });
+          if (res.status === 401 || res.status === 403) {
+            localStorage.removeItem('mindmate_counselor');
+            stopQueuePolling();
+            resetCounselorWorkspace();
+            checkCounselorAuth();
+            return;
           }
-          const res = await fetch(queueUrl);
           if (res.ok) {
             const data = await res.json();
             sessionsMap.clear();
@@ -592,18 +595,18 @@
           card.innerHTML = `
             <div class="card-top">
               <div style="display: flex; align-items: center; gap: 6px;">
-                <span class="card-session-id">Session #${session.id}</span>
+                <span class="card-session-id">Session #${escapeHTML(String(session.id))}</span>
                 ${hasUnread ? '<span style="background: #10b981; color: #022c22; font-size: 0.62rem; font-weight: 800; padding: 1px 6px; border-radius: 6px;">● NEW MSG</span>' : ''}
               </div>
               <span class="badge ${statusBadgeClass}" style="font-size: 0.68rem; padding: 2px 6px;">
-                ${statusLabel}
+                ${escapeHTML(statusLabel)}
               </span>
             </div>
             <div class="card-body">
               <span class="card-preview">${escapeHTML(session.preview)}</span>
             </div>
             <div class="card-footer">
-              <span class="card-time mono">${formatTime(session.timestamp)}</span>
+              <span class="card-time mono">${escapeHTML(formatTime(session.timestamp))}</span>
               <button class="btn btn-primary join-session-btn" style="padding: 4px 10px; font-size: 0.72rem;">
                 ${isSelected ? '✓ In Session' : 'Join Chat →'}
               </button>
@@ -654,7 +657,7 @@
 
         // Pre-check session privacy before connecting
         try {
-          const res = await fetch(`/api/v1/sessions/${sid}`);
+          const res = await fetch(`/api/v1/sessions/${sid}`, { credentials: 'same-origin' });
           if (res.ok) {
             const data = await res.json();
             if (data.status === 'LIVE_BOT') {
@@ -688,15 +691,7 @@
         }
 
         const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        let cidParam = '';
-        const stored = localStorage.getItem('mindmate_counselor');
-        if (stored) {
-          try {
-            const counselor = JSON.parse(stored);
-            if (counselor && counselor.id) cidParam = `?counselor_id=${counselor.id}`;
-          } catch(e) {}
-        }
-        const wsUrl = `${wsProtocol}//${window.location.host}/ws/counselor/${sessionId}${cidParam}`;
+        const wsUrl = `${wsProtocol}//${window.location.host}/ws/counselor/${encodeURIComponent(sessionId)}`;
         console.log(`Counselor connecting to session #${sessionId}:`, wsUrl);
 
         if (sessionId === currentSessionId) {
@@ -786,7 +781,7 @@
 
         // Fetch clinical transcript
         try {
-          const transcriptRes = await fetch(`/api/v1/hitl/session/${sessionId}/transcript`);
+          const transcriptRes = await fetch(`/api/v1/hitl/session/${encodeURIComponent(sessionId)}/transcript`, { credentials: 'same-origin' });
           if (transcriptRes.ok) {
             const transcriptData = await transcriptRes.json();
             if (transcriptData.status === 'CRITICAL_SOS') {
@@ -1104,13 +1099,14 @@
         unmaskedLocation.textContent = data.location || 'N/A';
         unmaskedPhone.textContent = data.phone || 'N/A';
         if (unmaskedEmail) unmaskedEmail.textContent = data.email || 'N/A';
-        if (data.phone) callSecurityBtn.href = `tel:${data.phone}`;
+        const safeTel = sanitizePhoneForTel(data.phone);
+        callSecurityBtn.href = safeTel ? `tel:${safeTel}` : 'tel:100';
       }
 
       async function openSosModal() {
         if (!currentSessionId) return;
         try {
-          const response = await fetch(`/api/v1/hitl/sos/details/${encodeURIComponent(currentSessionId)}`);
+          const response = await fetch(`/api/v1/hitl/sos/details/${encodeURIComponent(currentSessionId)}`, { credentials: 'same-origin' });
           if (response.ok) {
             const data = await response.json();
             renderSosModalData(data);
@@ -1136,8 +1132,9 @@
         if (!confirmed) return;
 
         try {
-          const res = await fetch(`/api/v1/hitl/sos/close/${currentSessionId}`, {
-            method: 'POST'
+          const res = await fetch(`/api/v1/hitl/sos/close/${encodeURIComponent(currentSessionId)}`, {
+            method: 'POST',
+            credentials: 'same-origin'
           });
 
           if (res.ok) {
@@ -1199,6 +1196,7 @@
         try {
           const response = await fetch(`/api/v1/hitl/sos/unmask/${encodeURIComponent(currentSessionId)}`, {
             method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' }
           });
           if (response.ok) {

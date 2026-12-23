@@ -21,10 +21,24 @@ function getWebSocketUrl(path) {
  * @returns {string} - Safe escaped text
  */
 function escapeHTML(str) {
-  if (!str) return '';
-  const div = document.createElement('div');
-  div.innerText = str;
-  return div.innerHTML;
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Sanitizes a phone number strictly for use inside a tel: href attribute
+ * @param {string} phone - Raw phone string
+ * @returns {string} - Safe tel: URI target (empty if invalid)
+ */
+function sanitizePhoneForTel(phone) {
+  if (!phone) return '';
+  const cleaned = String(phone).replace(/[^0-9+*#\-]/g, '');
+  return cleaned.length >= 3 ? cleaned : '';
 }
 
 /**
