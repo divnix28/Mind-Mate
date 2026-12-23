@@ -81,6 +81,10 @@ def _demo_endpoints_enabled() -> bool:
     return os.environ.get("ENABLE_DEMO_ENDPOINTS", "false").strip().lower() == "true"
 
 
+def _demo_login_enabled() -> bool:
+    return os.environ.get("ENABLE_DEMO_LOGIN", "false").strip().lower() == "true"
+
+
 # 1. Student Registration (always creates lowest-privilege Student account)
 @router.post("/student/register", status_code=status.HTTP_201_CREATED)
 def register_student(
@@ -114,7 +118,7 @@ def register_student(
     db.refresh(new_student)
 
     token = create_access_token(user_id=new_student.id, role="student")
-    set_auth_cookie(response, token)
+    set_auth_cookie(response, token, request)
 
     return {
         "status": "success",
@@ -168,7 +172,7 @@ def login_student(
         db.commit()
 
     token = create_access_token(user_id=student.id, role="student")
-    set_auth_cookie(response, token)
+    set_auth_cookie(response, token, request)
 
     return {
         "status": "success",
@@ -221,7 +225,7 @@ def login_counselor(
         db.commit()
 
     token = create_access_token(user_id=counselor.id, role="counselor")
-    set_auth_cookie(response, token)
+    set_auth_cookie(response, token, request)
 
     return {
         "status": "success",
@@ -276,7 +280,67 @@ def get_me(principal: dict = Depends(get_current_principal), db: Session = Depen
     }
 
 
-# 6. Demo Student List (Disabled by default; no PII exposed even when enabled)
+# 6. Opt-in 1-Click Demo Login (Disabled by default; no passwords exposed to frontend)
+@router.post("/demo-login/{role}")
+def demo_login(
+    role: str,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    if not _demo_login_enabled():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found.")
+
+    client_ip = get_client_ip(request)
+    rate_limiter.enforce(f"demo_login:ip:{client_ip}", max_requests=10, window_seconds=60)
+
+    if role == "student":
+        demo_email = os.environ.get("DEMO_STUDENT_EMAIL", "divyanshu@campus.edu").strip().lower()
+        student = db.query(Student).filter(Student.email == demo_email).first()
+        if not student:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Demo student account not found.")
+        token = create_access_token(user_id=student.id, role="student")
+        set_auth_cookie(response, token, request)
+        return {
+            "status": "success",
+            "message": f"Welcome back, {student.name}!",
+            "role": "student",
+            "access_token": token,
+            "token_type": "bearer",
+            "student": {
+                "id": student.id,
+                "name": student.name,
+                "reg_no": student.reg_no,
+                "email": student.email,
+                "block": student.block,
+                "room": student.room,
+            },
+        }
+
+    if role == "counselor":
+        demo_emp_id = os.environ.get("DEMO_COUNSELOR_ID", "counselor_vkt").strip()
+        counselor = db.query(Counselor).filter(Counselor.employee_id == demo_emp_id).first()
+        if not counselor:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Demo counselor account not found.")
+        token = create_access_token(user_id=counselor.id, role="counselor")
+        set_auth_cookie(response, token, request)
+        return {
+            "status": "success",
+            "message": f"Welcome, {counselor.name or counselor.employee_id}!",
+            "role": "counselor",
+            "access_token": token,
+            "token_type": "bearer",
+            "counselor": {
+                "id": counselor.id,
+                "employee_id": counselor.employee_id,
+                "name": counselor.name or counselor.employee_id,
+            },
+        }
+
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found.")
+
+
+# 7. Demo Student List (Disabled by default; no PII exposed even when enabled)
 @router.get("/students/demo")
 def get_demo_students(db: Session = Depends(get_db)):
     if not _demo_endpoints_enabled():

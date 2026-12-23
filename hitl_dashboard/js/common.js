@@ -71,60 +71,50 @@ function formatTime(dateInput = new Date()) {
 }
 
 /**
- * Plays a pleasant synth tone using the Web Audio API
- * No external audio files needed!
- * @param {'chime'|'alert'|'sos'} type
+ * Plays a subtle tone using the Web Audio API for escalation/emergency alerts
+ * @param {'alert'|'sos'} type
  */
-function playAudioAlert(type = 'chime') {
+function playAudioAlert(type = 'alert') {
   try {
+    if (type === 'chime') return; // Message arrival tones disabled
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) return;
     const ctx = new AudioContext();
 
-    if (type === 'chime') {
-      // Pleasant dual tone for incoming message
+    if (type === 'alert') {
+      // Calm two-note escalation cue
       const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(587.33, now); // D5
-      osc.frequency.exponentialRampToValueAtTime(880, now + 0.15); // A5
-      gain.gain.setValueAtTime(0.08, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.35);
-    } else if (type === 'alert') {
-      // Moderate escalation alert
-      const now = ctx.currentTime;
-      [440, 659.25].forEach((freq, i) => {
+      [392.0, 329.63].forEach((freq, i) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, now + i * 0.12);
-        gain.gain.setValueAtTime(0.12, now + i * 0.12);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.25);
+        osc.type = 'sine';
+        const start = now + i * 0.16;
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(0.04, start + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.26);
         osc.connect(gain);
         gain.connect(ctx.destination);
-        osc.start(now + i * 0.12);
-        osc.stop(now + i * 0.12 + 0.25);
+        osc.start(start);
+        osc.stop(start + 0.28);
       });
     } else if (type === 'sos') {
-      // Emergency warning pulse
+      // Distinct emergency alert (softer waveform than sawtooth)
       const now = ctx.currentTime;
       for (let i = 0; i < 3; i++) {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(880, now + i * 0.2);
-        osc.frequency.linearRampToValueAtTime(440, now + i * 0.2 + 0.18);
-        gain.gain.setValueAtTime(0.2, now + i * 0.2);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.2 + 0.18);
+        osc.type = 'triangle';
+        const start = now + i * 0.28;
+        osc.frequency.setValueAtTime(659.25, start);
+        osc.frequency.linearRampToValueAtTime(493.88, start + 0.2);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(0.09, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.24);
         osc.connect(gain);
         gain.connect(ctx.destination);
-        osc.start(now + i * 0.2);
-        osc.stop(now + i * 0.2 + 0.2);
+        osc.start(start);
+        osc.stop(start + 0.25);
       }
     }
   } catch (e) {

@@ -75,42 +75,10 @@ def ensure_schema_and_seed():
             {
                 "name": "Divyanshu",
                 "reg_no": "21BCE1001",
-                "email": "divyanshu@campus.edu",
+                "email": os.environ.get("DEMO_STUDENT_EMAIL", "divyanshu@campus.edu").strip().lower(),
                 "phone": "+91-9876543211",
                 "block": "BH-1",
                 "room": "101",
-            },
-            {
-                "name": "Varun",
-                "reg_no": "21BCE1002",
-                "email": "varun@campus.edu",
-                "phone": "+91-9876543212",
-                "block": "BH-2",
-                "room": "202",
-            },
-            {
-                "name": "Vedant",
-                "reg_no": "21BCE1003",
-                "email": "vedant@campus.edu",
-                "phone": "+91-9876543213",
-                "block": "BH-3",
-                "room": "303",
-            },
-            {
-                "name": "Siddhesh",
-                "reg_no": "21BCE1004",
-                "email": "siddhesh@campus.edu",
-                "phone": "+91-9876543214",
-                "block": "BH-1",
-                "room": "104",
-            },
-            {
-                "name": "Vihan",
-                "reg_no": "21BCE1005",
-                "email": "vihan@campus.edu",
-                "phone": "+91-9876543215",
-                "block": "BH-2",
-                "room": "205",
             },
         ]
 
@@ -132,12 +100,8 @@ def ensure_schema_and_seed():
 
         demo_counselors = [
             {
-                "employee_id": "counselor_vkt",
+                "employee_id": os.environ.get("DEMO_COUNSELOR_ID", "counselor_vkt").strip(),
                 "name": "Dr. Vijay Kumar Trivedi",
-            },
-            {
-                "employee_id": "counselor_kps",
-                "name": "Dr. Kunwar Pratap Singh",
             },
         ]
 

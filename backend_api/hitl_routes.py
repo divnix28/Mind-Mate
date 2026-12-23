@@ -70,34 +70,12 @@ def get_escalation_queue(
 
     queue_items = []
     for s in sessions:
-        preview = "Flagged for counselor review"
-        trigger_msg = None
-        if s.escalation_msg_id:
-            trigger_msg = db.query(Message).filter(Message.id == s.escalation_msg_id).first()
-
-        if not trigger_msg:
-            trigger_msg = (
-                db.query(Message)
-                .filter(
-                    Message.session_id == s.id,
-                    Message.sender_type == SenderType.STUDENT,
-                )
-                .order_by(Message.timestamp.desc())
-                .first()
-            )
-
-        if trigger_msg:
-            preview = anonymizer.clean_text(trigger_msg.content)
-            if len(preview) > 60:
-                preview = preview[:57] + "..."
-
         msg_count = db.query(Message).filter(Message.session_id == s.id).count()
 
         queue_items.append(
             {
                 "id": s.id,
                 "status": s.status.value,
-                "preview": preview,
                 "message_count": msg_count,
                 "created_at": s.created_at.isoformat() if s.created_at else None,
                 "counselor_id": s.counselor_id,

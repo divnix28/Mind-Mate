@@ -10,9 +10,7 @@
 </head>
 <body class="counselor-layout">
 
-  <!-- =========================================================================
-       LEFT PANE: Triage Queue & Session Monitor
-       ========================================================================= -->
+  <!--        LEFT PANE      -->
   <aside class="counselor-sidebar">
     <!-- Counselor Info & Header -->
     <div class="sidebar-header">
@@ -20,8 +18,8 @@
         <div class="counselor-info">
           <div class="counselor-avatar">🩺</div>
           <div>
-            <div class="counselor-name" id="counselorNameDisplay">Dr. Vijay Kumar Trivedi</div>
-            <div class="counselor-role mono" id="counselorIdDisplay" style="font-size: 0.72rem; color: var(--text-muted);">ID: counselor_vkt</div>
+            <div class="counselor-name" id="counselorNameDisplay">Counselor</div>
+            <div class="counselor-role mono" id="counselorIdDisplay" style="font-size: 0.72rem; color: var(--text-muted);">ID: --</div>
           </div>
         </div>
         <div style="display: flex; gap: 4px; align-items: center;">
@@ -43,44 +41,23 @@
       <!-- Session cards will be dynamically injected here -->
       <div class="queue-empty-state" id="queueEmptyState">
         <div style="font-size: 2rem; margin-bottom: 8px;">⏳</div>
-        <div>No pending triage escalations in queue.</div>
+        <div>No pending chats.</div>
         <div style="font-size: 0.75rem; margin-top: 4px; color: var(--text-muted);">
-          When a student conversation requires counseling or human support, it will automatically appear here.
+          New student requests will appear here.
         </div>
-      </div>
-    </div>
-
-    <!-- Manual Session ID Connector -->
-    <div class="sidebar-footer">
-      <div style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 600; text-transform: uppercase;">
-        Monitor Escalated Session by ID
-      </div>
-      <div class="manual-connect-box">
-        <input 
-          type="number" 
-          id="manualJoinInput" 
-          class="manual-input" 
-          placeholder="Enter Session ID (e.g. 1)" 
-          min="1"
-        >
-        <button id="manualJoinBtn" class="btn btn-secondary" style="font-size: 0.78rem; padding: 8px 12px;">
-          Join
-        </button>
       </div>
     </div>
   </aside>
 
-  <!-- =========================================================================
-       RIGHT PANE: Active Intervention Console
-       ========================================================================= -->
+  <!--        RIGHT PANE      -->
   <main class="counselor-console" id="counselorConsole">
 
     <!-- Empty State (When no session is active) -->
     <div class="console-empty-state" id="consoleEmptyState">
-      <div class="console-empty-icon">🛡️</div>
-      <h2 class="console-empty-title">Select an Escalated Session to Begin Intervention</h2>
+      <div class="console-empty-icon">💬</div>
+      <h2 class="console-empty-title">Select a chat to begin</h2>
       <p class="console-empty-desc">
-        Click <strong>"Join Chat"</strong> on any session in the triage queue on the left to review the conversation and provide live counseling.
+        Choose a student from the queue on the left.
       </p>
     </div>
 
@@ -94,7 +71,7 @@
           <div class="active-meta-titles">
             <h3>
               <span id="activeSessionTitle">Student Session #--</span>
-              <span id="activeStatusBadge" class="badge badge-tier2">Human Counselor</span>
+              <span id="activeStatusBadge" class="badge badge-tier2">Campus Counselor</span>
             </h3>
             <div style="display: flex; align-items: center; gap: 8px; margin-top: 2px;">
               <span id="counselorWsDot" class="status-dot connecting"></span>
@@ -144,11 +121,11 @@
             type="text" 
             id="counselorInput" 
             class="composer-input" 
-            placeholder="Type your clinical response... (Enter to send)" 
+            placeholder="Type a message... (Enter to send)" 
             autocomplete="off"
           >
-          <button type="submit" id="counselorSendBtn" class="btn btn-primary" style="padding: 10px 20px;">
-            <span>Send 💬</span>
+          <button type="submit" id="counselorSendBtn" class="btn-send" title="Send Message">
+            ➤
           </button>
         </form>
       </footer>
@@ -233,26 +210,24 @@
   <!-- Counselor Staff Login Modal -->
   <div id="counselorAuthModal" class="modal-overlay">
     <div class="auth-modal-card" style="max-width: 760px;">
+      <a href="index.html" class="auth-modal-back" title="Back to Home">← Back</a>
+      <a href="index.html" class="auth-modal-close" title="Close and return home" aria-label="Close">✕</a>
       <div class="auth-header">
         <div class="auth-header-icon">🩺</div>
-        <h2 class="auth-header-title">Counselor Staff Authentication</h2>
-        <p class="auth-header-desc">Authorized Clinical &amp; Campus Mental Health Personnel Only</p>
+        <h2 class="auth-header-title">Counselor Sign In</h2>
+        <p class="auth-header-desc">Campus counseling staff only.</p>
       </div>
 
-      <!-- Quick 1-Click Demo Profiles (Spacious 2-Col Grid) -->
+      <!-- Single 1-Click Demo Counselor Login (backend-gated, no password in frontend) -->
       <div class="demo-profiles-container">
         <div class="demo-profiles-header">
-          <span class="demo-profiles-label">Quick 1-Click Demo Counselor Access</span>
-          <span class="demo-profiles-badge">Pre-configured Staff Accounts</span>
+          <span class="demo-profiles-label">Demo Account</span>
+          <span class="demo-profiles-badge">1-Click Login</span>
         </div>
-        <div class="demo-counselors-grid">
+        <div class="demo-counselors-grid" style="grid-template-columns: 1fr;">
           <button type="button" class="demo-student-card-btn demo-counselor-btn" data-id="counselor_vkt">
-            <span class="student-name">👨‍⚕️ Dr. Vijay Kumar Trivedi</span>
-            <span class="student-sub">Senior Clinical Counselor • ID: counselor_vkt</span>
-          </button>
-          <button type="button" class="demo-student-card-btn demo-counselor-btn" data-id="counselor_kps">
-            <span class="student-name">👨‍⚕️ Dr. Kunwar Pratap Singh</span>
-            <span class="student-sub">Campus Mental Health Officer • ID: counselor_kps</span>
+            <span class="student-name">👨‍⚕️ Continue as Demo Counselor</span>
+            <span class="student-sub">Dr. Vijay Kumar Trivedi • ID: counselor_vkt</span>
           </button>
         </div>
       </div>
@@ -264,12 +239,12 @@
             <input type="text" id="counselorLoginId" placeholder="e.g. counselor_vkt" required>
           </div>
           <div class="auth-form-group">
-            <label>Staff Password</label>
-            <input type="password" id="counselorLoginPass" placeholder="Enter clinical password" required>
+            <label>Password</label>
+            <input type="password" id="counselorLoginPass" placeholder="Enter password" required>
           </div>
         </div>
         <button type="submit" id="counselorLoginSubmitBtn" class="auth-submit-btn">
-          Sign In to Clinical Triage Desk →
+          Sign In →
         </button>
       </form>
     </div>
@@ -322,10 +297,6 @@
       const counselorLoginForm = document.getElementById('counselorLoginForm');
       const counselorLoginId = document.getElementById('counselorLoginId');
       const counselorLoginPass = document.getElementById('counselorLoginPass');
-
-      // Manual join elements
-      const manualJoinInput = document.getElementById('manualJoinInput');
-      const manualJoinBtn = document.getElementById('manualJoinBtn');
 
       // Filter buttons
       const filterAwaiting = document.getElementById('filterAwaiting');
@@ -420,15 +391,28 @@
       }
 
       document.querySelectorAll('.demo-counselor-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          const target = e.target.closest('.demo-counselor-btn') || e.currentTarget || btn;
-          const empId = target.dataset.id;
-          if (counselorLoginId) counselorLoginId.value = empId;
-          if (counselorLoginPass) {
-            counselorLoginPass.value = '';
-            counselorLoginPass.focus();
+        btn.addEventListener('click', async () => {
+          try {
+            const res = await fetch('/api/v1/auth/demo-login/counselor', {
+              method: 'POST',
+              credentials: 'same-origin'
+            });
+            if (res.ok) {
+              const data = await res.json();
+              localStorage.setItem('mindmate_counselor', JSON.stringify(data.counselor));
+              resetCounselorWorkspace();
+              showToast(`Logged in as ${data.counselor.name}`, 'success');
+              if (counselorAuthModal) counselorAuthModal.classList.remove('active');
+              if (checkCounselorAuth()) {
+                startQueuePolling();
+              }
+            } else {
+              const err = await res.json().catch(() => ({}));
+              showToast(err.detail || 'Demo login is disabled.', 'danger');
+            }
+          } catch (e) {
+            showToast('Failed to connect to authentication server', 'danger');
           }
-          showToast('Enter your staff password to sign in.', 'info');
         });
       });
 
@@ -467,7 +451,6 @@
                 sessionsMap.set(item.id, {
                   id: item.id,
                   status: item.status,
-                  preview: item.preview || 'Escalated Session',
                   timestamp: item.created_at ? new Date(item.created_at) : new Date()
                 });
                 if (item.status === 'CRITICAL_SOS') {
@@ -483,7 +466,6 @@
               sessionsMap.set(item.id, {
                 id: item.id,
                 status: item.status,
-                preview: item.preview || 'Escalated Session',
                 timestamp: item.created_at ? new Date(item.created_at) : new Date()
               });
 
@@ -589,7 +571,7 @@
             statusLabel = 'Emergency SOS';
           } else if (session.status === 'LIVE_COUNSELOR') {
             statusBadgeClass = 'badge-info';
-            statusLabel = 'Human Counselor';
+            statusLabel = 'Campus Counselor';
           }
 
           card.innerHTML = `
@@ -601,9 +583,6 @@
               <span class="badge ${statusBadgeClass}" style="font-size: 0.68rem; padding: 2px 6px;">
                 ${escapeHTML(statusLabel)}
               </span>
-            </div>
-            <div class="card-body">
-              <span class="card-preview">${escapeHTML(session.preview)}</span>
             </div>
             <div class="card-footer">
               <span class="card-time mono">${escapeHTML(formatTime(session.timestamp))}</span>
@@ -646,39 +625,6 @@
         renderQueue();
       });
 
-      // Manual join by ID
-      manualJoinBtn.addEventListener('click', async () => {
-        const val = manualJoinInput.value.trim();
-        if (!val || isNaN(val) || parseInt(val) <= 0) {
-          showToast('Please enter a valid numeric session ID.', 'warning');
-          return;
-        }
-        const sid = parseInt(val);
-
-        // Pre-check session privacy before connecting
-        try {
-          const res = await fetch(`/api/v1/sessions/${sid}`, { credentials: 'same-origin' });
-          if (res.ok) {
-            const data = await res.json();
-            if (data.status === 'LIVE_BOT') {
-              showToast(`⛔ Access Denied: Session #${sid} is in confidential AI companion mode (Tier 1). Counselors cannot join unescalated chats.`, 'danger', 8000);
-              return;
-            }
-          } else if (res.status === 404) {
-            showToast(`Session #${sid} does not exist in database.`, 'warning');
-            return;
-          }
-        } catch (e) {
-          console.warn('Pre-check error:', e);
-        }
-
-        selectAndJoinSession(sid);
-      });
-
-      manualJoinInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') manualJoinBtn.click();
-      });
-
       // =========================================================================
       // DYNAMIC MULTI-SESSION COUNSELOR WEBSOCKET CONNECTION MANAGER
       // =========================================================================
@@ -717,11 +663,11 @@
                 if (btnStopSos) btnStopSos.style.display = 'inline-flex';
               } else {
                 activeStatusBadge.className = 'badge badge-info';
-                activeStatusBadge.textContent = 'Human Counselor';
+                activeStatusBadge.textContent = 'Campus Counselor';
               }
 
               counselorInput.disabled = false;
-              counselorInput.placeholder = 'Type your clinical response... (Enter to send)';
+              counselorInput.placeholder = 'Type a message... (Enter to send)';
               const sendBtn = document.getElementById('counselorSendBtn');
               if (sendBtn) sendBtn.disabled = false;
               counselorInput.focus();
@@ -772,7 +718,7 @@
           if (btnStopSos) btnStopSos.style.display = 'inline-flex';
         } else {
           activeStatusBadge.className = 'badge badge-info';
-          activeStatusBadge.textContent = 'Human Counselor';
+          activeStatusBadge.textContent = 'Campus Counselor';
           if (btnStopSos) btnStopSos.style.display = 'none';
         }
 
@@ -809,7 +755,7 @@
           counselorWsDot.className = 'status-dot online';
           counselorWsText.textContent = 'Active Counselor Connected';
           counselorInput.disabled = false;
-          counselorInput.placeholder = 'Type your clinical response... (Enter to send)';
+          counselorInput.placeholder = 'Type a message... (Enter to send)';
           const sendBtn = document.getElementById('counselorSendBtn');
           if (sendBtn) sendBtn.disabled = false;
           counselorInput.focus();
@@ -838,7 +784,7 @@
               if (btnStopSos) btnStopSos.style.display = 'inline-flex';
             } else if (data.status === 'LIVE_COUNSELOR') {
               activeStatusBadge.className = 'badge badge-info';
-              activeStatusBadge.textContent = 'Human Counselor';
+              activeStatusBadge.textContent = 'Campus Counselor';
               if (btnStopSos) btnStopSos.style.display = 'none';
             }
           }
@@ -868,29 +814,24 @@
           return;
         }
 
-        // Student voluntarily switched back to AI Companion mode
+        // Student voluntarily switched back to AI mode
         if (data.event === 'STUDENT_RETURNED_TO_BOT') {
           playAudioAlert('alert');
           if (isCurrent) {
-            showToast('⚠️ Student switched back to AI Companion mode. Session closed.', 'warning', 8000);
-            appendSystemConsoleMessage('⚠️ The student has voluntarily switched back to Mind-Mate AI Companion mode. This counseling session is now closed.');
+            showToast('Student returned to AI chat. Session closed.', 'warning', 8000);
+            appendSystemConsoleMessage('Student switched back to Mind-Mate AI. This chat is now closed.');
 
             activeStatusBadge.className = 'badge badge-tier1';
             activeStatusBadge.textContent = 'RETURNED TO BOT';
 
             counselorInput.disabled = true;
-            counselorInput.placeholder = 'Student returned to AI Companion. Chat closed.';
+            counselorInput.placeholder = 'Student returned to AI chat.';
             const sendBtn = document.getElementById('counselorSendBtn');
             if (sendBtn) sendBtn.disabled = true;
 
             const exitCard = document.createElement('div');
             exitCard.className = 'message-row system';
-            exitCard.innerHTML = `
-              <div class="system-notice" style="background: rgba(99, 102, 241, 0.15); border-left: 3px solid var(--indigo-400); justify-content: space-between; width: 100%;">
-                <span>Counseling intervention concluded by student.</span>
-                <button id="closeWorkspaceBtn" class="btn btn-secondary" style="font-size: 0.75rem; padding: 4px 10px;">Close Workspace ✕</button>
-              </div>
-            `;
+            exitCard.innerHTML = `<div class="system-notice" style="gap: 12px;"><span>Chat ended by student.</span><button id="closeWorkspaceBtn" class="btn btn-secondary" style="font-size: 0.72rem; padding: 3px 10px;">Close ✕</button></div>`;
             consoleMessages.appendChild(exitCard);
             scrollConsoleBottom();
 
@@ -899,7 +840,7 @@
               closeBtn.addEventListener('click', closeActiveWorkspace);
             }
           } else {
-            showToast(`ℹ️ Session #${fromSessionId}: Student switched back to AI companion mode.`, 'info', 6000);
+            showToast(`Session #${fromSessionId}: Student returned to AI chat.`, 'info', 6000);
           }
 
           const ws = counselorSockets.get(fromSessionId);
@@ -936,7 +877,7 @@
         if (data.event === 'SOS_RESOLVED') {
           if (isCurrent) {
             activeStatusBadge.className = 'badge badge-info';
-            activeStatusBadge.textContent = 'Human Counselor';
+            activeStatusBadge.textContent = 'Campus Counselor';
             if (btnStopSos) btnStopSos.style.display = 'none';
             if (sosModal) sosModal.classList.remove('active');
             appendSystemConsoleMessage('✅ Emergency SOS protocol closed. The incident has been handled, and the student remains in safe counselor communication.');
@@ -950,7 +891,7 @@
           playAudioAlert('alert');
           showToast(`⚠️ Session #${data.session_id || fromSessionId}: Triage Escalation Alert!`, 'warning', 6000);
           if (isCurrent) {
-            appendSystemConsoleMessage('⚠️ Automated Alert: Risk detected in student conversation. Counselor intervention requested.');
+            appendSystemConsoleMessage('Risk detected — counselor support requested.');
           }
           fetchTriageQueue();
           return;
@@ -972,10 +913,8 @@
         if (data.sender === 'STUDENT') {
           if (isCurrent) {
             appendStudentScrubbedMessage(data.content);
-            playAudioAlert('chime');
           } else {
             unreadSessionMessages.add(fromSessionId);
-            playAudioAlert('chime');
             showToast(`💬 Session #${fromSessionId}: New message from student!`, 'info', 6000);
           }
           renderQueue();
@@ -999,50 +938,39 @@
         activeSessionWorkspace.style.display = 'none';
         consoleEmptyState.style.display = 'flex';
         counselorInput.disabled = false;
-        counselorInput.placeholder = 'Type your clinical response... (Enter to send)';
+        counselorInput.placeholder = 'Type a message... (Enter to send)';
         const sendBtn = document.getElementById('counselorSendBtn');
         if (sendBtn) sendBtn.disabled = false;
         fetchTriageQueue();
       }
 
+      // Helper to group consecutive bubbles from the same sender in counselor console
+      function isConsecutiveConsoleSender(senderClass) {
+        const lastRow = consoleMessages.lastElementChild;
+        if (!lastRow) return false;
+        return lastRow.classList.contains(senderClass) && !lastRow.classList.contains('system');
+      }
+
       // Append scrubbed student message with high-visibility PII tags
       function appendStudentScrubbedMessage(text, timestamp) {
+        const grouped = isConsecutiveConsoleSender('student');
         const row = document.createElement('div');
-        row.className = 'message-row student';
-        row.style.alignItems = 'flex-start';
-        
-        const renderedHtml = highlightPIITags(text);
+        row.className = `message-row student${grouped ? ' grouped' : ''}`;
 
-        row.innerHTML = `
-          <div class="message-bubble" style="background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-medium); border-bottom-left-radius: var(--radius-sm); border-bottom-right-radius: var(--radius-lg);">
-            <div class="message-sender-tag" style="color: var(--teal-400);">
-              <span>👤</span>
-              <span>Student</span>
-            </div>
-            <div class="message-text">${renderedHtml}</div>
-            <span class="message-time" style="color: var(--text-muted); text-align: left;">${formatTime(timestamp)}</span>
-          </div>
-        `;
+        const renderedHtml = highlightPIITags((text || '').trim());
+
+        row.innerHTML = `<div class="message-bubble"><div class="message-sender-tag"><span>👤</span><span>Student</span></div><div class="message-text">${renderedHtml}</div><span class="message-time">${formatTime(timestamp)}</span></div>`;
         consoleMessages.appendChild(row);
         scrollConsoleBottom();
       }
 
       // Append counselor message (locally sent)
       function appendCounselorMessage(text, timestamp) {
+        const grouped = isConsecutiveConsoleSender('counselor');
         const row = document.createElement('div');
-        row.className = 'message-row counselor';
-        row.style.alignItems = 'flex-end';
+        row.className = `message-row counselor${grouped ? ' grouped' : ''}`;
 
-        row.innerHTML = `
-          <div class="message-bubble" style="background: linear-gradient(135deg, var(--indigo-600), #4338ca); color: white; border-bottom-right-radius: var(--radius-sm);">
-            <div class="message-sender-tag" style="color: #c7d2fe; justify-content: flex-end;">
-              <span>You (Counselor)</span>
-              <span>🩺</span>
-            </div>
-            <div class="message-text">${escapeHTML(text)}</div>
-            <span class="message-time" style="color: rgba(255, 255, 255, 0.65);">${formatTime(timestamp)} ✓</span>
-          </div>
-        `;
+        row.innerHTML = `<div class="message-bubble"><div class="message-text">${escapeHTML((text || '').trim())}</div><span class="message-time">${formatTime(timestamp)} ✓</span></div>`;
         consoleMessages.appendChild(row);
         scrollConsoleBottom();
       }
@@ -1051,11 +979,7 @@
         const row = document.createElement('div');
         const isEmergency = text.toLowerCase().includes('critical sos') || text.toLowerCase().includes('emergency');
         row.className = `message-row system ${isEmergency ? 'sos' : ''}`;
-        row.innerHTML = `
-          <div class="system-notice">
-            ${escapeHTML(text)}
-          </div>
-        `;
+        row.innerHTML = `<div class="system-notice">${escapeHTML((text || '').trim())}</div>`;
         consoleMessages.appendChild(row);
         scrollConsoleBottom();
       }
@@ -1126,7 +1050,7 @@
           `This will:\n` +
           `1. De-escalate the session from Emergency SOS back to active counselor communication.\n` +
           `2. Notify the student that the emergency incident has been resolved and they are safe.\n` +
-          `3. Update the clinical triage queue.`
+          `3. Update the queue.`
         );
 
         if (!confirmed) return;
@@ -1143,7 +1067,7 @@
             if (sosModal) sosModal.classList.remove('active');
 
             activeStatusBadge.className = 'badge badge-info';
-            activeStatusBadge.textContent = 'Human Counselor';
+            activeStatusBadge.textContent = 'Campus Counselor';
             if (btnStopSos) btnStopSos.style.display = 'none';
 
             appendSystemConsoleMessage('✅ Emergency SOS protocol closed. The incident has been handled, and the student remains in safe counselor communication.');

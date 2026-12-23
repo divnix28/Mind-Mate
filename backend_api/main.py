@@ -19,7 +19,12 @@ from .connection_manager import manager
 from .auth_routes import router as auth_router
 from .hitl_routes import router as hitl_router
 from .session_routes import router as session_router
-from .security import authenticate_websocket, get_allowed_origins, rate_limiter
+from .security import (
+    authenticate_websocket,
+    get_allowed_origin_regex,
+    get_allowed_origins,
+    rate_limiter,
+)
 from .seed_users import ensure_schema_and_seed
 from .models import ChatSession, Message, SessionStatus, SenderType
 from backend_api.anonymizer import PIIAnonymizer
@@ -68,6 +73,7 @@ async def security_headers_and_dotfile_guard(request: Request, call_next):
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_allowed_origins(),
+    allow_origin_regex=get_allowed_origin_regex(),
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],

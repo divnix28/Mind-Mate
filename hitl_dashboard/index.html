@@ -89,7 +89,7 @@
       <div class="helpline-numbers">
         <a href="tel:14416" class="helpline-pill" title="National Mental Health Helpline (Toll-Free, 24x7)">📞 Tele-MANAS: 14416 / 1800-891-4416</a>
         <a href="tel:7560350913" class="helpline-pill" title="Campus Health & Wellness Center">🏥 Campus Health: 7560350913</a>
-        <a href="tel:100" class="helpline-pill" title="Campus Security & Emergency Response">🚨 Campus Security: 7024240878</a>
+        <a href="tel:7024240878" class="helpline-pill" title="Campus Security & Emergency Response">🚨 Campus Security: 7024240878</a>
         <a href="tel:18005990019" class="helpline-pill" title="KIRAN National Helpline (Toll-Free, 24x7)">🤝 KIRAN: 1800-599-0019</a>
         <a href="tel:08046110007" class="helpline-pill" title="NIMHANS Psychosocial Helpline">🧠 NIMHANS: 080-46110007</a>
       </div>
@@ -108,16 +108,12 @@
       </div>
       <div class="modal-emergency-body">
         <p style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5;">
-          The backend session initialization endpoint is currently being mounted or requires a valid database session ID. 
-          Please enter your assigned Session ID to join the room:
+          Enter your Session ID to resume a previous chat:
         </p>
         <div class="data-field-box">
-          <label class="field-label" for="manualSessionIdInput">Database Session ID</label>
+          <label class="field-label" for="manualSessionIdInput">Session ID</label>
           <input type="number" id="manualSessionIdInput" class="manual-input" style="font-size: 1.1rem; padding: 10px;" placeholder="e.g. 1" min="1" autofocus>
         </div>
-        <p style="font-size: 0.78rem; color: var(--text-muted);">
-          Note: In accordance with our security protocol, sessions must correspond to an active session in the database.
-        </p>
       </div>
       <div class="modal-actions">
         <button id="cancelModalBtn" class="btn btn-secondary">Cancel</button>
@@ -176,7 +172,7 @@
 
           // If backend REST endpoint is not yet mounted (e.g. backend team still implementing),
           // prompt user for legitimate DB session ID rather than hardcoding fake fallback (1234)
-          statusText.textContent = 'Please specify your assigned database session ID.';
+          statusText.textContent = 'Enter your session ID to continue.';
           modal.classList.add('active');
           manualInput.focus();
 

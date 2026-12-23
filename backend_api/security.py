@@ -186,8 +186,13 @@ def verify_access_token(token: str) -> Optional[dict]:
         return None
 
 
-def set_auth_cookie(response: Response, token: str) -> None:
-    secure = os.environ.get("COOKIE_SECURE", "false").strip().lower() == "true"
+def set_auth_cookie(response: Response, token: str, request: Optional[Request] = None) -> None:
+    secure_env = os.environ.get("COOKIE_SECURE", "false").strip().lower() == "true"
+    forwarded_proto = ""
+    if request is not None and _trust_proxy_headers():
+        forwarded_proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+    is_https_request = request is not None and (request.url.scheme == "https" or forwarded_proto == "https")
+    secure = secure_env or is_https_request
     response.set_cookie(
         key=AUTH_COOKIE_NAME,
         value=token,
@@ -264,7 +269,13 @@ def require_counselor(
 
 
 def authenticate_websocket(websocket: WebSocket, db: Session, expected_role: str):
-    if not is_origin_allowed(websocket.headers.get("origin"), websocket.headers.get("host")):
+    origin = websocket.headers.get("origin")
+    host = websocket.headers.get("host")
+    forwarded_host = websocket.headers.get("x-forwarded-host") if _trust_proxy_headers() else None
+    if not is_origin_allowed(origin, host, forwarded_host):
+        logger.warning(
+            f"WebSocket rejected due to disallowed Origin (origin={origin!r}, host={host!r}, forwarded_host={forwarded_host!r})."
+        )
         return None
     token = _extract_token_from_headers_or_cookies(websocket.headers, websocket.cookies)
     principal = verify_access_token(token) if token else None
@@ -278,25 +289,51 @@ def authenticate_websocket(websocket: WebSocket, db: Session, expected_role: str
 
 
 # ---------------------------------------------------------------------------
-# Origin / CORS Helpers
+# Origin / CORS / Proxy Helpers
 # ---------------------------------------------------------------------------
+def _trust_proxy_headers() -> bool:
+    return os.environ.get("TRUST_PROXY_HEADERS", "false").strip().lower() == "true"
+
+
 def get_allowed_origins() -> List[str]:
     raw = os.environ.get("ALLOWED_ORIGINS", "http://127.0.0.1:8000,http://localhost:8000")
     origins = [o.strip().rstrip("/") for o in raw.split(",") if o.strip() and o.strip() != "*"]
     return origins or ["http://127.0.0.1:8000", "http://localhost:8000"]
 
 
-def is_origin_allowed(origin: Optional[str], host_header: Optional[str] = None) -> bool:
+def get_allowed_origin_regex() -> Optional[str]:
+    pattern = os.environ.get("ALLOWED_ORIGIN_REGEX", "").strip()
+    if not pattern or pattern in (".*", "^.*$", "^.+$"):
+        return None
+    return pattern
+
+
+def is_origin_allowed(
+    origin: Optional[str],
+    host_header: Optional[str] = None,
+    forwarded_host: Optional[str] = None,
+) -> bool:
     if not origin:
         # Non-browser clients (CLI/tests) may omit Origin header; auth token still required
         return True
     normalized = origin.strip().rstrip("/")
     if normalized in get_allowed_origins():
         return True
-    # Allow exact same-host origin (http:// or https:// matching Host header)
+    origin_regex = get_allowed_origin_regex()
+    if origin_regex:
+        try:
+            if re.fullmatch(origin_regex, normalized):
+                return True
+        except re.error:
+            logger.warning("Invalid ALLOWED_ORIGIN_REGEX ignored.")
+    # Allow exact same-host origin (and X-Forwarded-Host only when TRUST_PROXY_HEADERS=true)
+    candidate_hosts = []
     if host_header:
-        host_clean = host_header.strip().lower()
-        if normalized.lower() in (f"http://{host_clean}", f"https://{host_clean}"):
+        candidate_hosts.append(host_header.strip().lower())
+    if forwarded_host and _trust_proxy_headers():
+        candidate_hosts.append(forwarded_host.split(",")[0].strip().lower())
+    for candidate in candidate_hosts:
+        if normalized.lower() in (f"http://{candidate}", f"https://{candidate}"):
             return True
     return False
 
@@ -341,7 +378,10 @@ rate_limiter = RateLimiter()
 
 
 def get_client_ip(request: Request) -> str:
-    if os.environ.get("TRUST_PROXY_HEADERS", "false").strip().lower() == "true":
+    if _trust_proxy_headers():
+        cf_ip = request.headers.get("cf-connecting-ip", "").strip()
+        if cf_ip:
+            return cf_ip
         forwarded = request.headers.get("x-forwarded-for", "")
         if forwarded:
             return forwarded.split(",")[0].strip()

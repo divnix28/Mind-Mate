@@ -25,8 +25,8 @@
         </div>
         <div class="persona-details">
           <div class="persona-name">
-            <span id="personaNameText">Mind-Mate Companion</span>
-            <span id="tierBadge" class="badge badge-tier2" style="display: none;">Human Counselor</span>
+            <span id="personaNameText">Mind-Mate AI</span>
+            <span id="tierBadge" class="badge badge-tier2" style="display: none;">Campus Counselor</span>
           </div>
           <div style="display: flex; align-items: center; gap: 8px; font-size: 0.72rem; color: var(--text-muted);">
             <span id="wsStatusDot" class="status-dot connecting"></span>
@@ -70,25 +70,12 @@
   <!-- Chat Messages Stream -->
   <main class="chat-messages-container" id="chatMessages">
     <!-- Messages Container (populated dynamically) -->
-    <div id="messagesList">
-      <div class="message-row bot" id="defaultWelcomeRow">
-        <div class="message-bubble">
-          <div class="message-sender-tag">
-            <span>🤖</span>
-            <span>Mind-Mate AI Companion</span>
-          </div>
-          <div class="message-text">
-            Hello! I'm your Mind-Mate support companion. I'm here to listen without judgment.
-            How are you feeling today? You can share anything on your mind.
-          </div>
-          <span class="message-time" id="initialBotTime">Just now</span>
-        </div>
-      </div>
-    </div>
+    <div id="messagesList"></div>
   </main>
 
   <!-- Chat Input Wrapper -->
   <footer class="chat-input-wrapper">
+    <div class="chat-input-inner">
     <!-- Gentle Emergency Support Notice (Calm and never locks the chat) -->
     <div class="chat-support-banner" id="chatSupportBanner"
       style="display: none; align-items: center; gap: 10px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: var(--radius-md); padding: 8px 14px; margin-bottom: 8px;">
@@ -110,6 +97,7 @@
     <div style="text-align: center; margin-top: 8px; font-size: 0.72rem; color: var(--text-muted);">
       Mind-Mate is an AI support assistant and not a replacement for medical diagnosis. In case of crisis, reach out to
       campus staff.
+    </div>
     </div>
   </footer>
 
@@ -199,39 +187,24 @@
   <!-- Student Authentication & Profile Modal -->
   <div id="studentAuthModal" class="modal-overlay">
     <div class="auth-modal-card">
+      <a href="index.html" class="auth-modal-back" title="Back to Home">← Back</a>
+      <a href="index.html" class="auth-modal-close" title="Close and return home" aria-label="Close">✕</a>
       <div class="auth-header">
         <div class="auth-header-icon">🎓</div>
-        <h2 class="auth-header-title">Student Campus Verification</h2>
-        <p class="auth-header-desc">Sign in with your campus credentials to start your confidential, encrypted session
-        </p>
+        <h2 class="auth-header-title">Student Sign In</h2>
+        <p class="auth-header-desc">Sign in with your campus account to start chatting.</p>
       </div>
 
-      <!-- Quick 1-Click Demo Students (Spacious Grid of Cards) -->
+      <!-- Single 1-Click Demo Student Login (backend-gated, no password in frontend) -->
       <div class="demo-profiles-container">
         <div class="demo-profiles-header">
-          <span class="demo-profiles-label">Quick 1-Click Demo Student Profiles</span>
-          <span class="demo-profiles-badge">Pre-configured Campus Test Accounts</span>
+          <span class="demo-profiles-label">Demo Account</span>
+          <span class="demo-profiles-badge">1-Click Login</span>
         </div>
-        <div class="demo-students-grid">
+        <div class="demo-students-grid" style="grid-template-columns: 1fr;">
           <button type="button" class="demo-student-card-btn demo-student-btn" data-email="divyanshu@campus.edu">
-            <span class="student-name">👨‍🎓 Divyanshu</span>
-            <span class="student-sub">21BCE1001 • BH-1</span>
-          </button>
-          <button type="button" class="demo-student-card-btn demo-student-btn" data-email="varun@campus.edu">
-            <span class="student-name">👨‍🎓 Varun</span>
-            <span class="student-sub">21BCE1002 • BH-2</span>
-          </button>
-          <button type="button" class="demo-student-card-btn demo-student-btn" data-email="vedant@campus.edu">
-            <span class="student-name">👨‍🎓 Vedant</span>
-            <span class="student-sub">21BCE1003 • BH-3</span>
-          </button>
-          <button type="button" class="demo-student-card-btn demo-student-btn" data-email="siddhesh@campus.edu">
-            <span class="student-name">👨‍🎓 Siddhesh</span>
-            <span class="student-sub">21BCE1004 • BH-1</span>
-          </button>
-          <button type="button" class="demo-student-card-btn demo-student-btn" data-email="vihan@campus.edu">
-            <span class="student-name">👨‍🎓 Vihan</span>
-            <span class="student-sub">21BCE1005 • BH-2</span>
+            <span class="student-name">👨‍🎓 Continue as Demo Student</span>
+            <span class="student-sub">divyanshu@campus.edu • 21BCE1001</span>
           </button>
         </div>
       </div>
@@ -255,7 +228,7 @@
           </div>
         </div>
         <button type="submit" class="auth-submit-btn">
-          Sign In &amp; Launch Confidential Session →
+          Sign In →
         </button>
       </form>
 
@@ -310,7 +283,6 @@
       const wsStatusText = document.getElementById('wsStatusText');
       const chatMessages = document.getElementById('chatMessages');
       const messagesList = document.getElementById('messagesList');
-      const defaultWelcomeRow = document.getElementById('defaultWelcomeRow');
       const messageInput = document.getElementById('messageInput');
       const sendBtn = document.getElementById('sendBtn');
       const chatForm = document.getElementById('chatForm');
@@ -420,26 +392,27 @@
       }
 
       document.querySelectorAll('.demo-student-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          const target = e.target.closest('.demo-student-btn') || e.currentTarget || btn;
-          const email = target.dataset.email;
-          const emailInput = document.getElementById('studentLoginEmail');
-          const passInput = document.getElementById('studentLoginPass');
-          if (emailInput) emailInput.value = email;
-          if (passInput) {
-            passInput.value = '';
-            passInput.focus();
+        btn.addEventListener('click', async () => {
+          try {
+            const res = await fetch('/api/v1/auth/demo-login/student', {
+              method: 'POST',
+              credentials: 'same-origin'
+            });
+            if (res.ok) {
+              const data = await res.json();
+              currentStudent = data.student;
+              localStorage.setItem('mindmate_student', JSON.stringify(currentStudent));
+              showToast(`Logged in as ${currentStudent.name}`, 'success');
+              if (studentAuthModal) studentAuthModal.classList.remove('active');
+              updateStudentProfileUI();
+              await initFreshSession();
+            } else {
+              const err = await res.json().catch(() => ({}));
+              showToast(err.detail || 'Demo login is disabled.', 'danger');
+            }
+          } catch (e) {
+            showToast('Authentication connection error', 'danger');
           }
-
-          // If the user had opened the registration tab, reset to login tab
-          if (tabBtnLogin && tabBtnRegister && studentLoginForm && studentRegisterForm) {
-            tabBtnLogin.classList.add('active');
-            tabBtnRegister.classList.remove('active');
-            studentLoginForm.style.display = 'block';
-            studentRegisterForm.style.display = 'none';
-          }
-
-          showToast('Enter the account password to sign in.', 'info');
         });
       });
 
@@ -492,7 +465,6 @@
       async function initFreshSession() {
         try {
           messagesList.innerHTML = '';
-          if (defaultWelcomeRow) defaultWelcomeRow.style.display = 'block';
           const supportBanner = document.getElementById('chatSupportBanner');
           if (supportBanner) supportBanner.style.display = 'none';
           syncPersonaUI('LIVE_BOT');
@@ -554,14 +526,14 @@
         if (status === 'LIVE_BOT') {
           personaAvatar.textContent = '🤖';
           personaAvatar.className = 'persona-avatar';
-          personaNameText.textContent = 'Mind-Mate Companion';
+          personaNameText.textContent = 'Mind-Mate AI';
           tierBadge.style.display = 'none';
           requestCounselorBtn.style.display = 'inline-flex';
           returnToBotBtn.style.display = 'none';
         } else if (status === 'AWAITING_COUNSELOR') {
           personaAvatar.textContent = '⏳';
           personaAvatar.className = 'persona-avatar';
-          personaNameText.textContent = 'Routing to Counselor...';
+          personaNameText.textContent = 'Connecting to counselor...';
           tierBadge.style.display = 'inline-flex';
           tierBadge.className = 'badge badge-tier2';
           tierBadge.textContent = 'Connecting...';
@@ -570,10 +542,10 @@
         } else if (status === 'LIVE_COUNSELOR') {
           personaAvatar.textContent = '👩‍⚕️';
           personaAvatar.className = 'persona-avatar counselor-mode';
-          personaNameText.textContent = 'Licensed Campus Counselor';
+          personaNameText.textContent = 'Campus Counselor';
           tierBadge.style.display = 'inline-flex';
           tierBadge.className = 'badge badge-tier2';
-          tierBadge.textContent = 'Human Counselor';
+          tierBadge.textContent = 'Campus Counselor';
           requestCounselorBtn.style.display = 'none';
           returnToBotBtn.style.display = 'inline-flex';
         } else if (status === 'CRITICAL_SOS') {
@@ -595,8 +567,6 @@
             syncPersonaUI(data.status);
 
             if (data.messages && data.messages.length > 0) {
-              // Hide default welcome row and render history
-              if (defaultWelcomeRow) defaultWelcomeRow.style.display = 'none';
               messagesList.innerHTML = '';
               data.messages.forEach(msg => {
                 const sender = (msg.sender || '').toUpperCase();
@@ -713,7 +683,6 @@
           const supportBanner = document.getElementById('chatSupportBanner');
           if (supportBanner) supportBanner.style.display = 'none';
           syncPersonaUI('LIVE_COUNSELOR');
-          playAudioAlert('chime');
           appendSystemMessage(data.content || 'The emergency SOS protocol has been closed by your counselor. You remain in safe communication.');
           return;
         }
@@ -723,7 +692,6 @@
 
         if (sender === 'BOT') {
           appendBotMessage(content);
-          playAudioAlert('chime');
         } else if (sender === 'SYSTEM') {
           // Deduplicate consecutive identical system messages
           const lastNotice = messagesList.querySelector('.message-row.system:last-child .system-notice');
@@ -740,7 +708,6 @@
 
           if (content.toLowerCase().includes('counselor has joined')) {
             syncPersonaUI('LIVE_COUNSELOR');
-            playAudioAlert('chime');
           }
 
           if (content.toLowerCase().includes('help is on the way') || content.toLowerCase().includes('emergency support has been alerted') || content.toLowerCase().includes('physical support')) {
@@ -752,48 +719,34 @@
 
           if (content.toLowerCase().includes('returned to mind-mate ai companion')) {
             syncPersonaUI('LIVE_BOT');
-            playAudioAlert('chime');
           }
         } else if (sender === 'COUNSELOR') {
           syncPersonaUI('LIVE_COUNSELOR');
           appendCounselorMessage(content);
-          playAudioAlert('chime');
         }
       }
 
-      // Message Rendering Helpers
+      // Message Rendering Helpers (groups consecutive bubbles from the same sender)
+      function isConsecutiveFromSender(senderClass) {
+        const lastRow = messagesList.lastElementChild;
+        if (!lastRow || lastRow.style.display === 'none') return false;
+        return lastRow.classList.contains(senderClass) && !lastRow.classList.contains('system');
+      }
+
       function appendBotMessage(text, timestamp) {
-        if (defaultWelcomeRow) defaultWelcomeRow.style.display = 'none';
+        const grouped = isConsecutiveFromSender('bot');
         const row = document.createElement('div');
-        row.className = 'message-row bot';
-        row.innerHTML = `
-          <div class="message-bubble">
-            <div class="message-sender-tag">
-              <span>🤖</span>
-              <span>Mind-Mate AI Companion</span>
-            </div>
-            <div class="message-text">${escapeHTML(text)}</div>
-            <span class="message-time">${formatTime(timestamp)}</span>
-          </div>
-        `;
+        row.className = `message-row bot${grouped ? ' grouped' : ''}`;
+        row.innerHTML = `<div class="message-bubble"><div class="message-sender-tag"><span>🤖</span><span>Mind-Mate AI</span></div><div class="message-text">${escapeHTML((text || '').trim())}</div><span class="message-time">${formatTime(timestamp)}</span></div>`;
         messagesList.appendChild(row);
         scrollToBottom();
       }
 
       function appendCounselorMessage(text, timestamp) {
-        if (defaultWelcomeRow) defaultWelcomeRow.style.display = 'none';
+        const grouped = isConsecutiveFromSender('counselor');
         const row = document.createElement('div');
-        row.className = 'message-row counselor';
-        row.innerHTML = `
-          <div class="message-bubble">
-            <div class="message-sender-tag">
-              <span>👩‍⚕️</span>
-              <span>Campus Counselor (Human-in-the-Loop)</span>
-            </div>
-            <div class="message-text">${escapeHTML(text)}</div>
-            <span class="message-time">${formatTime(timestamp)}</span>
-          </div>
-        `;
+        row.className = `message-row counselor${grouped ? ' grouped' : ''}`;
+        row.innerHTML = `<div class="message-bubble"><div class="message-sender-tag"><span>👩‍⚕️</span><span>Campus Counselor</span></div><div class="message-text">${escapeHTML((text || '').trim())}</div><span class="message-time">${formatTime(timestamp)}</span></div>`;
         messagesList.appendChild(row);
         scrollToBottom();
       }
@@ -804,25 +757,16 @@
           text.toLowerCase().includes('emergency support') ||
           text.toLowerCase().includes('critical sos');
         row.className = `message-row system ${isEmergency ? 'sos' : ''}`;
-        row.innerHTML = `
-          <div class="system-notice">
-            ${escapeHTML(text)}
-          </div>
-        `;
+        row.innerHTML = `<div class="system-notice">${escapeHTML((text || '').trim())}</div>`;
         messagesList.appendChild(row);
         scrollToBottom();
       }
 
       function appendStudentMessage(text, timestamp) {
-        if (defaultWelcomeRow) defaultWelcomeRow.style.display = 'none';
+        const grouped = isConsecutiveFromSender('student');
         const row = document.createElement('div');
-        row.className = 'message-row student';
-        row.innerHTML = `
-          <div class="message-bubble">
-            <div class="message-text">${escapeHTML(text)}</div>
-            <span class="message-time">${formatTime(timestamp)} ✓</span>
-          </div>
-        `;
+        row.className = `message-row student${grouped ? ' grouped' : ''}`;
+        row.innerHTML = `<div class="message-bubble"><div class="message-text">${escapeHTML((text || '').trim())}</div><span class="message-time">${formatTime(timestamp)} ✓</span></div>`;
         messagesList.appendChild(row);
         scrollToBottom();
       }
@@ -842,10 +786,10 @@
 
         personaAvatar.textContent = '👩‍⚕️';
         personaAvatar.className = 'persona-avatar counselor-mode';
-        personaNameText.textContent = 'Licensed Campus Counselor';
+        personaNameText.textContent = 'Campus Counselor';
         tierBadge.style.display = 'inline-flex';
         tierBadge.className = 'badge badge-tier2';
-        tierBadge.textContent = 'Human Counselor';
+        tierBadge.textContent = 'Campus Counselor';
         wsStatusDot.className = 'status-dot online';
         wsStatusText.textContent = 'Counselor Live';
         requestCounselorBtn.style.display = 'none';
@@ -889,17 +833,17 @@
         }
       });
 
-      // Return to AI Bot Companion Button
+      // Return to AI Bot Button
       returnToBotBtn.addEventListener('click', async () => {
-        const confirmed = confirm("Would you like to switch back to the AI companion?");
+        const confirmed = confirm("Switch back to Mind-Mate AI?");
         if (!confirmed) return;
 
         try {
           const res = await fetch(`/api/v1/sessions/${encodeURIComponent(sessionId)}/return_to_bot`, { method: 'POST', credentials: 'same-origin' });
           if (res.ok) {
             syncPersonaUI('LIVE_BOT');
-            appendSystemMessage('Switched back to Mind-Mate AI Companion mode.');
-            showToast('AI Companion restored! You can chat freely.', 'success');
+            appendSystemMessage('Switched back to Mind-Mate AI.');
+            showToast('Switched back to Mind-Mate AI.', 'success');
           }
         } catch (e) {
           showToast('Could not return to AI bot.', 'danger');
